@@ -1,4 +1,5 @@
-// Sert le site REF CLIPS, les liens de téléchargement des installateurs et les en-têtes de sécurité.
+// clips.referee-tracker.fr : ne sert plus que /version.json et /telecharger/mac|windows, lus par le logiciel installé.
+// Les pages publiques vivent sur www.referee-tracker.fr/clips/ (site unique, décision du 04/12/2026) : tout le reste y est redirigé.
 const ENTETES = {
   "X-Frame-Options": "DENY",
   "Content-Security-Policy": "frame-ancestors 'none'",
@@ -7,6 +8,7 @@ const ENTETES = {
   "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
   "Strict-Transport-Security": "max-age=31536000",
 };
+const WWW = "https://www.referee-tracker.fr";
 const RELEASES = "https://github.com/referee-tracker-fr/ref-clips-site/releases/download/";
 
 async function telecharger(env, u, mac) {
@@ -22,23 +24,25 @@ async function telecharger(env, u, mac) {
   return new Response(r.body, { status: r.status, headers: h });
 }
 
+// Adresse équivalente sur le site unique, page par page. Ce qui n'est pas une page (image, style…) va à l'accueil.
+function equivalent(chemin) {
+  const en = chemin === "/en" || chemin.startsWith("/en/");
+  const accueil = WWW + (en ? "/en/clips/" : "/clips/");
+  const page = chemin.slice(en ? 4 : 1);
+  return page.endsWith(".html") && page !== "index.html" ? accueil + page : accueil;
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
     const m = u.pathname.match(/^\/telecharger\/(mac|windows)\/?$/);
     if (m) return telecharger(env, u, m[1] === "mac");
-    const chemin = u.pathname.endsWith("/") ? u.pathname + "index.html" : u.pathname;
-    let r = await env.ASSETS.fetch(new URL(chemin, u), req);
-    let statut = r.status;
-    if (statut === 404 && !u.pathname.endsWith("/") && !u.pathname.split("/").pop().includes(".")) {
-      // /en -> /en/ (comme GitHub Pages)
-      const dossier = await env.ASSETS.fetch(new URL(u.pathname + "/index.html", u));
-      if (dossier.ok) { u.pathname += "/"; return Response.redirect(u.toString(), 301); }
-    }
-    if (statut === 404) r = await env.ASSETS.fetch(new URL("/404.html", u));
+    if (u.pathname !== "/version.json")
+      return new Response(null, { status: 301, headers: { ...ENTETES, Location: equivalent(u.pathname) } });
+    const r = await env.ASSETS.fetch(new URL("/version.json", u), req);
     const h = new Headers(r.headers);
     for (const [k, v] of Object.entries(ENTETES)) h.set(k, v);
-    if (u.pathname === "/version.json") h.set("Access-Control-Allow-Origin", "*"); // lu par l'app REF CLIPS (comme sur GitHub Pages)
-    return new Response(r.body, { status: statut, headers: h });
+    h.set("Access-Control-Allow-Origin", "*"); // lu par l'app REF CLIPS
+    return new Response(r.body, { status: r.status, headers: h });
   },
 };

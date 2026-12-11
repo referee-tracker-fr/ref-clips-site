@@ -6,5 +6,6 @@ CNAME
 _config.yml
 wrangler.jsonc
 worker.js
+worker.test.mjs
 graphify-out
 node_modules
