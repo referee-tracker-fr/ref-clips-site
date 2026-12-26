@@ -31,15 +31,15 @@ test("version.json reste servi tel quel, lisible par le logiciel", async () => {
   assert.equal(await r.text(), version);
 });
 
-test("les téléchargements relaient l'installateur de la version en cours", async (t) => {
+test("le téléchargement Mac relaie l'installateur de la version en cours, Windows n'est plus proposé", async (t) => {
   const v = JSON.parse(version).version;
   const demandes = [];
   t.mock.method(globalThis, "fetch", async (u) => { demandes.push(String(u)); return new Response("x"); });
   const mac = await appel("/telecharger/mac");
   const win = await appel("/telecharger/windows/");
-  assert.deepEqual([mac.status, win.status], [200, 200]);
+  assert.deepEqual([mac.status, win.status], [200, 302]);
   assert.match(mac.headers.get("content-disposition"), /"REF CLIPS\.dmg"/);
-  assert.match(win.headers.get("content-disposition"), /"REF CLIPS Setup\.exe"/);
+  assert.equal(win.headers.get("location"), "https://www.referee-tracker.fr/clips/");
   assert.ok(demandes[0].endsWith(`/v${v}/REF-CLIPS-${v}-mac.dmg`));
-  assert.ok(demandes[1].endsWith(`/v${v}/REF-CLIPS-${v}-windows.exe`));
+  assert.equal(demandes.length, 1);
 });
