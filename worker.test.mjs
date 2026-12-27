@@ -31,15 +31,24 @@ test("version.json reste servi tel quel, lisible par le logiciel", async () => {
   assert.equal(await r.text(), version);
 });
 
-test("le téléchargement Mac relaie l'installateur de la version en cours, Windows n'est plus proposé", async (t) => {
+test("les téléchargements Mac et Linux relaient l'installateur de la version en cours, Windows n'est plus proposé", async (t) => {
   const v = JSON.parse(version).version;
   const demandes = [];
   t.mock.method(globalThis, "fetch", async (u) => { demandes.push(String(u)); return new Response("x"); });
   const mac = await appel("/telecharger/mac");
+  const linux = await appel("/telecharger/linux");
   const win = await appel("/telecharger/windows/");
-  assert.deepEqual([mac.status, win.status], [200, 302]);
+  assert.deepEqual([mac.status, linux.status, win.status], [200, 200, 302]);
   assert.match(mac.headers.get("content-disposition"), /"REF CLIPS\.dmg"/);
+  assert.match(linux.headers.get("content-disposition"), /"REF-CLIPS\.AppImage"/);
   assert.equal(win.headers.get("location"), "https://www.referee-tracker.fr/clips/");
   assert.ok(demandes[0].endsWith(`/v${v}/REF-CLIPS-${v}-mac.dmg`));
-  assert.equal(demandes.length, 1);
+  assert.ok(demandes[1].endsWith(`/v${v}/REF-CLIPS-${v}-linux.AppImage`));
+  assert.equal(demandes.length, 2);
+});
+
+test("version.json donne l'empreinte de chaque installateur : sans elle, l'app installée ne peut pas se mettre à jour seule", () => {
+  const { empreintes } = JSON.parse(version);
+  assert.deepEqual(Object.keys(empreintes), ["mac", "linux"]);
+  for (const e of Object.values(empreintes)) assert.match(e, /^[0-9a-f]{64}$/);
 });
