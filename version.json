@@ -1,5 +1,1 @@
-{
-  "version": "2.0.2",
-  "notes": "Vérification de l'abonnement et corrections.",
-  "mac": "https://clips.referee-tracker.fr/telecharger/mac"
-}
+{"version":"2.2.0","notes":"Nouveaux codes 2026-2027 et mise à jour depuis l'app.","mac":"https://clips.referee-tracker.fr/telecharger/mac","linux":"https://clips.referee-tracker.fr/telecharger/linux","empreintes":{"mac":"ec64efd674b840c9d5547685e371ef751440ff3855ab3ef73a85d64bb6933148","linux":"402882b9042c45b6088392b688e09f1d264baed38332dd3be67cc9d77ed50203"}}
